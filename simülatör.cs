@@ -13,6 +13,19 @@ interface IAyarlanabilir
     void Ayarla();
 }
 
+interface IBildirimServisi
+{
+    void BildirimGonder(string mesaj);
+}
+
+class KonsolBildirimServisi : IBildirimServisi
+{
+    public void BildirimGonder(string mesaj)
+    {
+        Console.WriteLine($"[BİLDİRİM]: {mesaj}");
+    }
+}
+
 abstract class Cihaz
 {
     public int Kimlik { get; set; }
@@ -155,16 +168,143 @@ class GuvenlikSistemi : Cihaz
     }
 }
 
-class Program
+class CihazYoneticisi
 {
-    static void Main()
+    private readonly List<Cihaz> _cihazlar;
+    private readonly IBildirimServisi _bildirimServisi;
+
+    public CihazYoneticisi(IBildirimServisi bildirimServisi)
     {
-        List<Cihaz> cihazlar = new List<Cihaz>
+        _bildirimServisi = bildirimServisi;
+        _cihazlar = new List<Cihaz>
         {
             new Lamba(1, "Salon Lambası"),
             new Klima(2, "Oturma Odası Kliması"),
             new GuvenlikSistemi(3, "Giriş Kamerası")
         };
+    }
+
+    public Cihaz? CihazBul(int kimlik)
+    {
+        foreach (Cihaz c in _cihazlar)
+        {
+            if (c.Kimlik == kimlik)
+            {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    public void CihazlariListele()
+    {
+        if (_cihazlar.Count == 0)
+        {
+            Console.WriteLine("Sistemde kayıtlı cihaz bulunmamaktadır.");
+            return;
+        }
+
+        foreach (Cihaz c in _cihazlar)
+        {
+            c.BilgileriGoster();
+        }
+    }
+
+    public void CihazEkle(Cihaz yeniCihaz)
+    {
+        if (CihazBul(yeniCihaz.Kimlik) != null)
+        {
+            Console.WriteLine("Hata: Bu kimliğe sahip bir cihaz zaten var!");
+            return;
+        }
+
+        _cihazlar.Add(yeniCihaz);
+        Console.WriteLine("Cihaz eklendi.");
+        _bildirimServisi.BildirimGonder($"{yeniCihaz.Ad} ({yeniCihaz.Tur}) sisteme eklendi.");
+    }
+
+    public void CihazAc(int kimlik)
+    {
+        Cihaz? bulunan = CihazBul(kimlik);
+        if (bulunan == null)
+        {
+            Console.WriteLine("Hata: Bu kimliğe sahip cihaz bulunamadı!");
+            return;
+        }
+
+        if (bulunan.AcikMi)
+        {
+            Console.WriteLine("Bilgi: Cihaz zaten açık.");
+            return;
+        }
+
+        bulunan.Ac();
+        Console.WriteLine("Cihaz açıldı.");
+        _bildirimServisi.BildirimGonder($"{bulunan.Ad} açıldı.");
+    }
+
+    public void CihazKapat(int kimlik)
+    {
+        Cihaz? bulunan = CihazBul(kimlik);
+        if (bulunan == null)
+        {
+            Console.WriteLine("Hata: Bu kimliğe sahip cihaz bulunamadı!");
+            return;
+        }
+
+        if (!bulunan.AcikMi)
+        {
+            Console.WriteLine("Bilgi: Cihaz zaten kapalı.");
+            return;
+        }
+
+        bulunan.Kapat();
+        Console.WriteLine("Cihaz kapatıldı.");
+        _bildirimServisi.BildirimGonder($"{bulunan.Ad} kapatıldı.");
+    }
+
+    public void CihazAyarla(int kimlik)
+    {
+        Cihaz? bulunan = CihazBul(kimlik);
+        if (bulunan == null)
+        {
+            Console.WriteLine("Hata: Bu kimliğe sahip cihaz bulunamadı!");
+            return;
+        }
+
+        if (bulunan is not IAyarlanabilir ayarlanabilirCihaz)
+        {
+            Console.WriteLine("Hata: Bu cihaz ayarlanabilir değildir!");
+            return;
+        }
+
+        if (!bulunan.AcikMi)
+        {
+            Console.WriteLine("Hata: Kapalı bir cihaz ayarlanamaz! Önce cihazı açınız.");
+            return;
+        }
+
+        int oncekiDeger = bulunan is Lamba l ? l.Parlaklik : (bulunan is Klima k ? k.HedefSicaklik : 0);
+
+        ayarlanabilirCihaz.Ayarla();
+
+        if (bulunan is Lamba lamba && lamba.Parlaklik != oncekiDeger)
+        {
+            _bildirimServisi.BildirimGonder($"{lamba.Ad} parlaklığı %{lamba.Parlaklik} olarak ayarlandı.");
+        }
+        else if (bulunan is Klima klima && klima.HedefSicaklik != oncekiDeger)
+        {
+            _bildirimServisi.BildirimGonder($"{klima.Ad} {klima.HedefSicaklik} °C dereceye ayarlandı.");
+        }
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        IBildirimServisi bildirimServisi = new KonsolBildirimServisi();
+        CihazYoneticisi yonetici = new CihazYoneticisi(bildirimServisi);
 
         while (true)
         {
@@ -183,10 +323,7 @@ class Program
             }
             else if (secim == "1")
             {
-                foreach (Cihaz c in cihazlar)
-                {
-                    c.BilgileriGoster();
-                }
+                yonetici.CihazlariListele();
             }
             else if (secim == "2")
             {
@@ -197,17 +334,7 @@ class Program
                     continue;
                 }
 
-                bool varMi = false;
-                foreach (Cihaz c in cihazlar)
-                {
-                    if (c.Kimlik == kimlik)
-                    {
-                        varMi = true;
-                        break;
-                    }
-                }
-
-                if (varMi)
+                if (yonetici.CihazBul(kimlik) != null)
                 {
                     Console.WriteLine("Hata: Bu kimliğe sahip bir cihaz zaten var!");
                     continue;
@@ -223,16 +350,16 @@ class Program
                     continue;
                 }
 
-                if (turSecim == 1)
-                    cihazlar.Add(new Lamba(kimlik, ad));
-                else if (turSecim == 2)
-                    cihazlar.Add(new Klima(kimlik, ad));
-                else
-                    cihazlar.Add(new GuvenlikSistemi(kimlik, ad));
+                Cihaz yeniCihaz = turSecim switch
+                {
+                    1 => new Lamba(kimlik, ad),
+                    2 => new Klima(kimlik, ad),
+                    _ => new GuvenlikSistemi(kimlik, ad)
+                };
 
-                Console.WriteLine("Cihaz eklendi.");
+                yonetici.CihazEkle(yeniCihaz);
             }
-            else if (secim == "3" || secim == "4")
+            else if (secim == "3")
             {
                 Console.Write("Cihaz Kimliği: ");
                 if (!int.TryParse(Console.ReadLine(), out int kimlik))
@@ -240,34 +367,17 @@ class Program
                     Console.WriteLine("Hata: Geçerli bir sayı giriniz!");
                     continue;
                 }
-
-                Cihaz? bulunan = null;
-                foreach (Cihaz c in cihazlar)
+                yonetici.CihazAc(kimlik);
+            }
+            else if (secim == "4")
+            {
+                Console.Write("Cihaz Kimliği: ");
+                if (!int.TryParse(Console.ReadLine(), out int kimlik))
                 {
-                    if (c.Kimlik == kimlik)
-                    {
-                        bulunan = c;
-                        break;
-                    }
+                    Console.WriteLine("Hata: Geçerli bir sayı giriniz!");
+                    continue;
                 }
-
-                if (bulunan == null)
-                {
-                    Console.WriteLine("Hata: Bu kimliğe sahip cihaz bulunamadı!");
-                }
-                else
-                {
-                    if (secim == "3")
-                    {
-                        bulunan.Ac();
-                        Console.WriteLine("Cihaz açıldı.");
-                    }
-                    else
-                    {
-                        bulunan.Kapat();
-                        Console.WriteLine("Cihaz kapatıldı.");
-                    }
-                }
+                yonetici.CihazKapat(kimlik);
             }
             else if (secim == "5")
             {
@@ -277,36 +387,7 @@ class Program
                     Console.WriteLine("Hata: Geçerli bir sayı giriniz!");
                     continue;
                 }
-
-                Cihaz? bulunan = null;
-                foreach (Cihaz c in cihazlar)
-                {
-                    if (c.Kimlik == kimlik)
-                    {
-                        bulunan = c;
-                        break;
-                    }
-                }
-
-                if (bulunan == null)
-                {
-                    Console.WriteLine("Hata: Bu kimliğe sahip cihaz bulunamadı!");
-                }
-                else if (bulunan is IAyarlanabilir ayarlanabilirCihaz)
-                {
-                    if (!bulunan.AcikMi)
-                    {
-                        Console.WriteLine("Hata: Kapalı bir cihaz ayarlanamaz! Önce cihazı açınız.");
-                    }
-                    else
-                    {
-                        ayarlanabilirCihaz.Ayarla();
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Hata: Bu cihaz ayarlanabilir değildir!");
-                }
+                yonetici.CihazAyarla(kimlik);
             }
             else
             {
@@ -315,4 +396,3 @@ class Program
         }
     }
 }
-
