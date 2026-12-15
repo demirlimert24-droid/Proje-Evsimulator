@@ -15,3 +15,30 @@ Sistemi belirli bir bildirim yöntemine sıkı sıkıya bağımlı (tightly coup
 * **Liskov Substitution Principle (Liskov Yerine Geçme Prensibi):** `Lamba`, `Klima` ve `GuvenlikSistemi` sınıfları, türedikleri `Cihaz` sınıfının yerine sorunsuzca geçebilir ve `List<Cihaz>` koleksiyonu içerisinde polimorfik olarak yönetilebilir.
 * **Interface Segregation Principle (Arayüz Ayrımı Prensibi):** Ayarlanabilirlik özelliği `Cihaz` taban sınıfına zorunlu olarak eklenmek yerine `IAyarlanabilir` arayüzü ile ayrılmıştır. Böylece ayar özelliği olmayan `GuvenlikSistemi` sınıfı gereksiz metotları implemente etmek zorunda kalmamıştır.
 * **Dependency Inversion Principle (Bağımlılıkların Tersine Çevrilmesi Prensibi):** Üst seviye iş mantığı sınıfı olan `CihazYoneticisi`, alt seviye somut `KonsolBildirimServisi` sınıfına değil, her ikisinin de bağlı olduğu soyut `IBildirimServisi` arayüzüne bağımlıdır.
+* # Akıllı Ev Simülatörü (Final Sürüm - v1.0)
+
+C# ile nesne yönelimli programlama (OOP) ve SOLID prensipleri kullanılarak geliştirilmiş konsol tabanlı akıllı ev yönetim uygulamasıdır.
+
+## Final Sürüm Özellikleri (Hafta 4)
+- **Cihaz Yönetimi:** Lamba, Klima ve Güvenlik Sistemi ekleme, listeleme, açma ve kapatma.
+- **Cihaz Ayarları:** `IAyarlanabilir` arayüzü ile lamba parlaklığı (%1 - %100) ve klima hedef sıcaklığı (16 °C - 30 °C) ayarlama.
+- **Otomasyon Senaryoları:** `ISenaryo` arayüzü üzerinden toplu cihaz kontrolü:
+  - *Evden Çıkış Senaryosu:* Tüm lambaları ve klimaları kapatır, güvenlik sistemini açar.
+  - *Gece Senaryosu:* Lambaları kapatır, klimayı 21 °C'ye ayarlar ve güvenlik sistemini açar.
+- **Bildirim Sistemi:** `IBildirimServisi` ile yapılan işlemler hakkında anlık konsol bildirimi.
+- **İşlem Geçmişi (Loglama):** `DosyaKayitServisi` aracılığıyla yapılan önemli işlemlerin tarih ve saat bilgisiyle `islem_gecmisi.txt` dosyasına kaydedilmesi ve menüden görüntülenmesi.
+
+## Menü Seçenekleri
+1. Cihazları Listele
+2. Yeni Cihaz Ekle
+3. Cihaz Aç
+4. Cihaz Kapat
+5. Cihaz Ayarla
+6. Senaryo Çalıştır
+7. İşlem Geçmişini Göster
+0. Çıkış
+
+## Çalıştırma
+Proje dizininde terminal üzerinden aşağıdaki komutla çalıştırabilirsiniz:
+```bash
+dotnet run
